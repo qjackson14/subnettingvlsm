@@ -5,7 +5,7 @@
 
 <h2>Video Demonstration</h2>
 
-- ### [YouTube: Day 15 Subnetting VLSM]([https://www.youtube.com/watch?v=048hiEi8FiI)
+- ### [YouTube: Day 15 Subnetting VLSM](https://www.youtube.com/watch?v=048hiEi8FiI)
 
 <h2>Environments and Technologies Used</h2>
 
