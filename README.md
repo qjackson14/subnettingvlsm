@@ -20,42 +20,232 @@
 
 
 <h2>Step-by-Step</h2>
-- LAN1 Network Address: 192.168.5.0/25 Broadcast Address: 192.168.5.127/25 First Usable Address: 192.168.5.1/25 Last Usable Address: 192.168.5.126/25
 
-- Set R1 G0/1 interface to last usable IP Address 192.168.5.126/25 
+🧮 Step 1: Plan Subnets (VLSM Order)
+1. Subnet Assignment Strategy
 
-- Set PC2 IP address to first usable 192.168.5.1/25  Subnet Mask: 255.255.255.128
+Start with largest subnet first
 
-- LAN2 Network Address: 192.168.5.128/26 Broadcast Address: 192.168.5.191/26 First Usable Address 192.168.5.129/26 Last Usable Address: 192.168.5.190/26
+Work downward in size:
 
-- Set R1 G0/0 interface to last usable IP Address 192.168.5.190/26
+LAN2 → LAN1 → LAN3 → LAN4 → Point-to-Point
 
-- Set PC1 IP Address to first usable 192.168.5.129/26 Subnet Mask: 255.255.255.192
+2. Subnet Summary
 
-- LAN3 Network Address: 192.168.5.192/28 Broadcast Address 192.168.5.207/28 First Usable Address: 192.168.5.193/28 Last Usable Address: 192.168.5.206/28
+Network	Prefix	Network Address	Broadcast	Usable Range
 
-- Set R2 G0/0 interface to last usable IP Address 192.168.5.206/28
+LAN2	/25	192.168.5.0	192.168.5.127	.1 – .126
 
-- Set Pc3 IP Address to first usable: 192.168.5.193/28   Subnet Mask: 255.255.255.240
+LAN1	/26	192.168.5.128	192.168.5.191	.129 – .190
 
-- LAN4 Network Address: 192.168.5.208/28 Broadcast Address: 192.168.5.223/28 First Usable Address: 192.168.5.209 Last Usable Address: 192.168.5.222/28
+LAN3	/28	192.168.5.192	192.168.5.207	.193 – .206
 
-- Set G0/1 interface to last usable IP Address 192.168.5.222/28
-  
-- Set PC4 IP Address to first usable: 192.168.5.209/28 Subnet Mask: 255.255.255.240
+LAN4	/28	192.168.5.208	192.168.5.223	.209 – .222
 
-- Set R1 G0/0/0 interface IP Address 192.168.5.225/30
+P2P	/30	192.168.5.224	192.168.5.227	.225 – .226
 
-- Set R2 G0/0/0 interface IP Address 192.168.5.226
+🖥️ Step 2: Configure LAN2 (Largest Subnet)
 
-- Configured static route for R1 to PC3 with ip route 192.168.5.192 255.255.255.240 using R2 192.168.5.226 as next hop
+On R1
 
-- Configured static route for R1 to PC4 with ip route 192.168.5.208 255.255.255.240 using R2 192.168.5.226 as next hop
+enable
 
-- Used command do show ip route to verify
+configure terminal
 
-- Configured static route for R2 to PC1 with ip route 192.168.5.128 255.255.255.192 using R1 192.168.5.225 as next hop
+interface g0/1
 
-- Configured static route for R2 to PC2 with ip route 192.168.5.0 255.255.255.128 using R1 192.168.5.225 as next hop
+ip address 192.168.5.126 255.255.255.128
 
-- Used PC1 to ping PC4 to verify
+no shutdown
+
+do show ip interface g0/1
+
+On PC2
+
+IP: 192.168.5.1
+
+Subnet Mask: 255.255.255.128
+
+Gateway: 192.168.5.126
+
+🖥️ Step 3: Configure LAN1
+
+On R1
+
+interface g0/0
+
+ip address 192.168.5.190 255.255.255.192
+
+no shutdown
+
+do show ip interface g0/0
+
+On PC1
+
+IP: 192.168.5.129
+
+Subnet Mask: 255.255.255.192
+
+Gateway: 192.168.5.190
+
+🖥️ Step 4: Configure LAN3
+
+On R2
+
+enable
+
+configure terminal
+
+interface g0/0
+
+ip address 192.168.5.206 255.255.255.240
+
+no shutdown
+
+do show ip interface g0/0
+
+On PC3
+
+IP: 192.168.5.193
+
+Subnet Mask: 255.255.255.240
+
+Gateway: 192.168.5.206
+
+🖥️ Step 5: Configure LAN4
+
+On R2
+
+interface g0/1
+
+ip address 192.168.5.222 255.255.255.240
+
+no shutdown
+
+do show ip interface g0/1
+
+On PC4
+
+IP: 192.168.5.209
+
+Subnet Mask: 255.255.255.240
+
+Gateway: 192.168.5.222
+
+🔗 Step 6: Configure Point-to-Point Link (R1 ↔ R2)
+
+On R1
+
+interface g0/0/0
+
+ip address 192.168.5.225 255.255.255.252
+
+no shutdown
+
+do show ip interface g0/0/0
+
+On R2
+
+interface g0/0/0
+
+ip address 192.168.5.226 255.255.255.252
+
+no shutdown
+
+do show ip interface g0/0/0
+
+🧭 Step 7: Configure Static Routes
+
+On R2 (Routes to LAN1 & LAN2)
+
+configure terminal
+
+ip route 192.168.5.128 255.255.255.192 192.168.5.225
+
+ip route 192.168.5.0 255.255.255.128 192.168.5.225
+
+do show ip route
+
+On R1 (Routes to LAN3 & LAN4)
+
+configure terminal
+
+ip route 192.168.5.192 255.255.255.240 192.168.5.226
+
+ip route 192.168.5.208 255.255.255.240 192.168.5.226
+
+do show ip route
+
+✅ Step 8: Verify Connectivity
+
+From PC1
+
+ping 192.168.5.209
+
+Expected Result:
+
+First few pings may fail (ARP process)
+
+Then all pings should succeed
+
+🧠 Key Concepts to Remember
+
+1. VLSM Rules
+
+Assign largest subnet first
+
+Avoid wasting IP space
+
+Always account for:
+
+Network address
+
+Broadcast address
+
+2. IP Assignment Rules
+
+First usable → PC
+
+Last usable → Router
+
+3. / Prefix Quick Reference
+
+/25 → 126 hosts
+
+/26 → 62 hosts
+
+/28 → 14 hosts
+
+/30 → 2 hosts
+
+4. Static Routing Logic
+
+Each router must know remote networks
+
+Use:
+
+Next-hop IP or
+
+Exit interface
+
+5. Verification Commands
+
+show ip interface
+
+show ip route
+
+ping
+
+⚡ Exam Tip
+
+When doing VLSM on the CCNA:
+
+Sort by largest → smallest
+
+Allocate sequentially
+
+Double-check:
+
+Overlapping ranges
+
+Correct subnet masks
